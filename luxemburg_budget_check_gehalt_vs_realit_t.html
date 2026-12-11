@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luxemburg Budget-Check: Gehalt vs. Realität</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Sanfte Karten- und Auswahlübergänge für flüssige Interaktion */
+    .option-card {
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.16s ease,
+                  border-color 0.16s ease,
+                  background-color 0.16s ease;
+    }
+
+    .option-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .option-card:active {
+      transform: scale(0.99);
+    }
+
+    .option-card.selected {
+      box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.28), 0 0 0 2px #4f46e5;
+    }
+
+    .dark .option-card.selected {
+      box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.35), 0 0 0 2px #818cf8;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    .deficit-badge {
+      animation: pulseSoft 1.8s infinite ease-in-out;
+    }
+
+    /* Tabular numerals für saubere Euro-Beträge ohne Zittern */
+    .num-tabular {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+  <div id="app" class="min-h-screen flex flex-col">
+    <!-- Top Header & Theme Toggle -->
+    <header class="border-b border-slate-200/80 dark:border-slate-800 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-rose-500 flex items-center justify-center text-white shadow-sm shrink-0">
+            <!-- Inline SVG Logo -->
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            </svg>
+          </div>
+          <div class="truncate">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Tutorat · Luxemburg</span>
+              <span class="hidden sm:inline-block text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 font-semibold">15–16 Jahre</span>
+            </div>
+            <h1 class="text-base sm:text-xl font-extrabold tracking-tight truncate">
+              Luxemburg Budget-Check: Gehalt vs. Realität
+            </h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="reset-btn"
+            type="button"
+            class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-100/80 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer"
+            title="Alles zurücksetzen"
+          >
+            Neu starten
+          </button>
+          <button
+            id="theme-toggle"
+            type="button"
+            class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer"
+            aria-label="Dark/Light Mode wechseln"
+            title="Dark/Light Mode wechseln"
+          >
+            <svg id="icon-sun" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg id="icon-moon" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hauptinhalt -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-8 pb-36">
+      <!-- Schritt 1: Gehalt wählen / eingeben -->
+      <section class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-5 sm:p-7 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div class="space-y-1.5 max-w-xl">
+            <span class="inline-block text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-950/80 dark:text-indigo-300">
+              Schritt 1 · Dein Start-Gehalt
+            </span>
+            <h2 class="text-xl sm:text-2xl font-black tracking-tight">
+              Wähle dein monatliches Nettogehalt in Luxemburg
+            </h2>
+            <p class="text-sm text-slate-600 dark:text-slate-400">
+              Klick auf einen Preset-Betrag oder tippe ein eigenes Gehalt ein – und stelle dir dann deinen Alltag zusammen.
+            </p>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <!-- Preset Buttons -->
+            <div class="grid grid-cols-3 gap-2" role="group" aria-label="Gehaltsvorlagen">
+              <button
+                type="button"
+                data-salary="2300"
+                class="salary-preset px-3.5 py-2.5 rounded-2xl text-sm font-bold border transition cursor-pointer num-tabular"
+              >
+                2.300 €
+              </button>
+              <button
+                type="button"
+                data-salary="2600"
+                class="salary-preset px-3.5 py-2.5 rounded-2xl text-sm font-bold border transition cursor-pointer num-tabular"
+              >
+                2.600 €
+              </button>
+              <button
+                type="button"
+                data-salary="3500"
+                class="salary-preset px-3.5 py-2.5 rounded-2xl text-sm font-bold border transition cursor-pointer num-tabular"
+              >
+                3.500 €
+              </button>
+            </div>
+
+            <!-- Eigener Betrag -->
+            <div class="relative flex items-center">
+              <label for="custom-salary-input" class="sr-only">Eigenes Nettogehalt in Euro</label>
+              <input
+                id="custom-salary-input"
+                type="number"
+                min="500"
+                max="20000"
+                step="50"
+                placeholder="Eigener Betrag"
+                class="w-full sm:w-40 pl-3.5 pr-8 py-2.5 rounded-2xl text-sm font-bold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 num-tabular"
+              />
+              <span class="absolute right-3 text-sm font-bold text-slate-400 pointer-events-none">€</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Schnelle Fortschrittsleiste der Kategorien -->
+        <div class="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-slate-600 dark:text-slate-400">Ausgewählte Kategorien:</span>
+            <span id="progress-counter" class="font-extrabold text-indigo-600 dark:text-indigo-400 num-tabular">0 / 8</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="category-jump-pills">
+            <!-- Per JS befüllt -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Schritt 2: 8 Kategorien mit je 4 Karten -->
+      <div id="categories-container" class="space-y-8">
+        <!-- Per JS gerendert -->
+      </div>
+
+      <!-- Schritt 3: Auswertung & Reality-Check Debrief -->
+      <section id="summary-section" class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
+          <div>
+            <span class="inline-block text-xs font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300">
+              Schritt 3 · Monatsabschluss
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-black tracking-tight mt-1.5">
+              Dein Realitäts-Check in Luxemburg
+            </h2>
+          </div>
+          <div id="verdict-pill" class="self-start md:self-auto px-4 py-2 rounded-2xl text-sm font-extrabold">
+            Noch nicht alle 8 Kategorien gewählt
+          </div>
+        </div>
+
+        <!-- Kennzahlen-Karten -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="rounded-2xl p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Nettogehalt</div>
+            <div id="summary-salary" class="text-2xl font-black mt-1 text-slate-900 dark:text-white num-tabular">2.600 €</div>
+          </div>
+
+          <div class="rounded-2xl p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Gesamtausgaben</div>
+            <div id="summary-expenses" class="text-2xl font-black mt-1 text-indigo-600 dark:text-indigo-400 num-tabular">0 €</div>
+          </div>
+
+          <div id="summary-balance-card" class="rounded-2xl p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+            <div id="summary-balance-label" class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">Übrig am Monatsende</div>
+            <div id="summary-balance" class="text-2xl font-black mt-1 text-emerald-700 dark:text-emerald-300 num-tabular">2.600 €</div>
+          </div>
+        </div>
+
+        <!-- Kurzes Fazit -->
+        <div id="reality-feedback" class="rounded-2xl p-4 sm:p-5 bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/70 dark:border-indigo-800/60 text-sm sm:text-base leading-relaxed text-slate-800 dark:text-slate-200">
+          Wähle in jeder der 8 Kategorien eine Option aus, um zu sehen, wie sich dein Gehalt im Luxemburger Alltag schlägt.
+        </div>
+
+        <!-- Diskussionsfragen für die Tutoratsgruppe -->
+        <div class="pt-2 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+              Talk-Fragen für eure Runde im Tutorat
+            </h3>
+            <button
+              id="copy-prompts-btn"
+              type="button"
+              class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer"
+            >
+              Fragen kopieren
+            </button>
+          </div>
+          <p id="copy-status" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hidden"></p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
+              <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">FRAGE 01</span>
+              <p class="text-sm font-medium mt-1 text-slate-700 dark:text-slate-200">
+                Welcher Posten frisst in Luxemburg am meisten Geld – und was hat dich am meisten überrascht?
+              </p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
+              <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">FRAGE 02</span>
+              <p class="text-sm font-medium mt-1 text-slate-700 dark:text-slate-200">
+                Falls du im Minus gelandet bist: Was streichst du als Erstes – Wohnung, Auto, Ausgang oder Marken?
+              </p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
+              <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">FRAGE 03</span>
+              <p class="text-sm font-medium mt-1 text-slate-700 dark:text-slate-200">
+                Warum kaufen Leute oft teure Sneaker, Klamotten oder Leasing-Autos, obwohl das Konto fast leer ist?
+              </p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
+              <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400">FRAGE 04</span>
+              <p class="text-sm font-medium mt-1 text-slate-700 dark:text-slate-200">
+                Was ändert sich, wenn man statt 2.600 € plötzlich 3.500 € netto verdient – bleibt mehr übrig oder gibt man einfach mehr aus?
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Fixierte Live-Budget-Leiste unten -->
+    <div class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-lg">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+            <div>
+              <span class="text-slate-500 dark:text-slate-400 font-medium">Gehalt:</span>
+              <span id="bar-salary" class="font-extrabold ml-1 num-tabular">2.600 €</span>
+            </div>
+            <div>
+              <span class="text-slate-500 dark:text-slate-400 font-medium">Ausgaben:</span>
+              <span id="bar-expenses" class="font-extrabold text-indigo-600 dark:text-indigo-400 ml-1 num-tabular">0 €</span>
+            </div>
+            <div>
+              <span class="text-slate-500 dark:text-slate-400 font-medium">Rest:</span>
+              <span id="bar-remaining" class="font-black ml-1 num-tabular">2.600 €</span>
+            </div>
+          </div>
+
+          <a
+            href="#summary-section"
+            class="self-end sm:self-auto text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition"
+          >
+            Zum Check ↓
+          </a>
+        </div>
+
+        <!-- Fortschrittsbalken des Budgets -->
+        <div class="mt-2.5 w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+          <div
+            id="budget-progress-bar"
+            class="h-full rounded-full transition-all duration-300 bg-indigo-600"
+            style="width: 0%;"
+          ></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Spieldaten: 8 Kategorien mit jeweils 4 Stufen (von günstig/ökonomisch bis teuer/luxuriös),
+     * angepasst an realistische Monatskosten in Luxemburg.
+     */
+    const CATEGORIES = [
+      {
+        id: 'housing',
+        number: 1,
+        title: '1. Wohnen (Logement)',
+        subtitle: 'Miete inkl. Nebenkosten in Luxemburg',
+        icon: 'home',
+        options: [
+          {
+            id: 'housing-1',
+            tier: 'Günstig / WG',
+            tierColor: 'emerald',
+            name: 'WG-Zimmer',
+            desc: 'Geteilte Wohnung mit Mitbewohnern, eigenes Zimmer.',
+            price: 750,
+            illustration: 'room'
+          },
+          {
+            id: 'housing-2',
+            tier: 'Basis',
+            tierColor: 'sky',
+            name: 'Kleines Studio',
+            desc: '1-Zimmer-Studio etwas außerhalb der Hauptstadt.',
+            price: 1350,
+            illustration: 'studio'
+          },
+          {
+            id: 'housing-3',
+            tier: 'Komfort',
+            tierColor: 'amber',
+            name: '1-Schlafzimmer-Wohnung',
+            desc: 'Solide Wohnung mit separatem Schlafzimmer & Küche.',
+            price: 1750,
+            illustration: 'apartment'
+          },
+          {
+            id: 'housing-4',
+            tier: 'Luxus / Teuer',
+            tierColor: 'rose',
+            name: 'Modernes Luxus-Appartement',
+            desc: 'Neubau mit Balkon, Top-Lage und Stellplatz.',
+            price: 2350,
+            illustration: 'penthouse'
+          }
+        ]
+      },
+      {
+        id: 'mobility',
+        number: 2,
+        title: '2. Mobilität / Auto',
+        subtitle: 'ÖPNV, Gebrauchtwagen, Leasing oder Sportwagen',
+        icon: 'car',
+        options: [
+          {
+            id: 'mobility-1',
+            tier: 'Günstig / ÖPNV',
+            tierColor: 'emerald',
+            name: 'Bus, Tram & Zug',
+            desc: 'In Luxemburg komplett kostenlos unterwegs.',
+            price: 0,
+            illustration: 'tram'
+          },
+          {
+            id: 'mobility-2',
+            tier: 'Basis',
+            tierColor: 'sky',
+            name: 'Kleiner Gebrauchtwagen',
+            desc: 'Älteres Auto inkl. Sprit, Versicherung & Service.',
+            price: 290,
+            illustration: 'compactCar'
+          },
+          {
+            id: 'mobility-3',
+            tier: 'Komfort',
+            tierColor: 'amber',
+            name: 'Solides Leasing-Auto',
+            desc: 'Moderne Kompaktklasse mit Vollkasko & Benzin.',
+            price: 540,
+            illustration: 'suv'
+          },
+          {
+            id: 'mobility-4',
+            tier: 'Luxus / Teuer',
+            tierColor: 'rose',
+            name: 'Sportwagen / Premium-SUV',
+            desc: 'Hohe Rate, teure Versicherung für junge Fahrer & Sprit.',
+            price: 980,
+            illustration: 'sportCar'
+          }
+        ]
+      },
+      {
+        id: 'food',
+        number: 3,
+        title: '3. Essen & Einkaufen',
+        subtitle: 'Supermarkt, Meal-Prep, Snacks oder Delivery',
+        icon: 'food',
+        options: [
+          {
+            id: 'food-1',
+            tier: 'Günstig / Meal-Prep',
+            tierColor: 'emerald',
+            name: 'Selbst kochen & planen',
+            desc: 'Günstiger Supermarkt-Einkauf, kaum Mitnahme-Snacks.',
+            price: 280,
+            illustration: 'bowl'
+          },
+          {
+            id: 'food-2',
+            tier: 'Basis',
+            tierColor: 'sky',
+            name: 'Normaler Einkauf + Snacks',
+            desc: 'Alltagseinkauf plus ab und zu Bäcker oder Kaffee.',
+            price: 430,
+            illustration: 'groceries'
+          },
+          {
+            id: 'food-3',
+            tier: 'Komfort',
+            tierColor: 'amber',
+            name: 'Öfter auswärts & Lieferdienst',
+            desc: 'Mittagessen unterwegs, Pizza/Burger oder Sushi.',
+            price: 680,
+            illustration: 'burger'
+          },
+          {
+            id: 'food-4',
+            tier: 'Luxus / Teuer',
+            tierColor: 'rose',
+            name: 'Fast täglich Restaurant & Flex-Food',
+            desc: 'Ständig auswärts essen, teure Drinks & Liefer-Apps.',
+            price: 1050,
+            illustration: 'feast'
+          }
+        ]
+      },
+      {
+        id: 'clothes',
+        number: 4,
+        title: '4. Kleidung & Sneaker',
+        subtitle: 'Von Second-Hand bis Designer & Drops',
+        icon: 'shirt',
+        options: [
+          {
+            id: 'clothes-1',
+            tier: 'Günstig / Second-Hand',
+            tierColor: 'emerald',
+            name: 'Vinted & nur das Nötigste',
+            desc: 'Gebrauchte Teile, Basics und kaum Neukäufe.',
+            price: 60,
+            illustration: 'hanger'
+          },
+          {
+            id: 'clothes-2',
+            tier: 'Basis',
+            tierColor: 'sky',
+            name: 'High-Street & Basics',
+            desc: 'Ab und zu ein Hoodie, Jeans oder normale Schuhe.',
+            price: 150,
+            illustration: 'hoodie'
+          },
+          {
+            id: 'clothes-3',
+            tier: 'Komfort',
+            tierColor: 'amber',
+            name: 'Marken & neue Sneaker',
+            desc: 'Regelmäßig angesagte Marken und Sneaker-Paare.',
+            price: 340,
+            illustration: 'sneaker'
+          },
+          {
+            id: 'clothes-4',
+            tier: 'Luxus / Teuer',
+            tierColor: 'rose',
+            name: 'Full Flex / Designer-Drops',
+            desc: 'Luxusmarken, Resell-Sneaker und teure Pieces.',
+            price: 750,
+            illustration: 'crown'
+          }
+        ]
+      },
+      {
+        id: 'leisure',
+        number: 5,
+        title: '5. Freizeit & Ausgang',
+        subtitle: 'Wochenende, Kino, Clubs, Konzerte & Events',
+        icon: 'party',
+        options: [
+          {
+            id: 'leisure-1',
+            tier: 'Günstig / Chill',
+            tierColor: 'emerald',
+            name: 'Gratis-Treffs mit Freunden',
+            desc: 'Draußen chillen, Park, Zocken oder daheim treffen.',
+            price: 50,
+            illustration: 'park'
+          },
+          {
+            id: 'leisure-2',
+            tier: 'Basis',
+            tierColor: 'sky',
+            name: 'Kino oder mal ein Drink',
+            desc: 'Ein paar gemütliche Abende im Monat.',
+            price: 150,
+            illustration: 'ticket'
+          },
+          {
+            id: 'leisure-3',
+            tier: 'Komfort',
+            tierColor: 'amber',
+            name: 'Jedes Wochenende unterwegs',
+            desc: 'Bars, Partys, Konzerte oder Ausflüge.',
+            price: 340,
+            illustration: 'music'
+          },
+          {
+            id: 'leisure-4',
+            tier: 'Luxus / Teuer',
+            tierColor: 'rose',
+            name: 'VIP, Festivals & Dauer-Party',
+            desc: 'Teure Clubs, VIP-Tische, Specials und Events.',
+            price: 700,
+            illustration: 'sparkle'
+          }
+        ]
+      },
+      {
+        id: 'tech',
+        number: 6,
+        title: '6. Handy, Abos & Tech',
+        subtitle: 'Mobilfunk, Streaming, Gaming & Smartphone',
+        icon: 'phone',
+        options: [
+          {
+            id: 'tech-1',
+            tier: 'Günstig / Basic',
+            tierColor: 'emerald',
+            name: 'Kleiner Tarif + 1 Abo',
+            desc: 'Günstiges Handy-Abo und ein Streaming-Dienst.',
+            price: 35,
+            illustration: 'sim'
+          },
+          {
+            id: 'tech-2',
+            tier: 'Basis',
+            tierColor: 'sky',
+            name: 'Standard-Tarif + 2–3 Abos',
+            desc: 'Musik, Serien oder Cloud plus solides Handy.',
+            price: 75,
+            illustration: 'phone'
+          },
+          {
+            id: 'tech-3',
+            tier: 'Komfort',
+            tierColor: 'amber',
+            name: 'Handy-Rate + Gaming/Abos',
+            desc: 'Neueres Smartphone auf Raten plus In-App/Gaming.',
+            price: 140,
+            illustration: 'controller'
+          },
+          {
+            id: 'tech-4',
+            tier: 'Luxus / Teuer',
+            tierColor: 'rose',
+            name: 'Flagship-Tech & All-In',
+            desc: 'Teuerstes Smartphone, viele Abos & Hardware-Upgrades.',
+            price: 240,
+            illustration: 'headphones'
+          }
+        ]
+      },
+      {
+        id: 'hobby',
+        number: 7,
+        title: '7. Hobby & Selfcare',
+        subtitle: 'Gym, Sportverein, Friseur, Nails & Pflege',
+        icon: 'heart',
+        options: [
+          {
+            id: 'hobby-1',
+            tier: 'Günstig / Home',
+            tierColor: 'emerald',
+            name: 'Laufen, Calisthenics & Basics',
+            desc: 'Sport draußen oder zu Hause, kaum Zusatzkosten.',
+            price: 25,
+            illustration: 'dumbbell'
+          },
+          {
+            id: 'hobby-2',
+            tier: 'Basis',
+            tierColor: 'sky',
+            name: 'Gym / Verein + Friseur',
+            desc: 'Mitgliedschaft im Studio oder Club plus Haarschnitt.',
+            price: 95,
+            illustration: 'scissors'
+          },
+          {
+            id: 'hobby-3',
+            tier: 'Komfort',
+            tierColor: 'amber',
+            name: 'Sport + regelmäßige Selfcare',
+            desc: 'Friseur, Nägel/Pflege, Kosmetik oder Hobby-Gear.',
+            price: 210,
+            illustration: 'spa'
+          },
+          {
+            id: 'hobby-4',
+            tier: 'Luxus / Teuer',
+            tierColor: 'rose',
+            name: 'Teure Hobbys & Premium-Care',
+            desc: 'Personal Coach, Reiten/Golf/Motorsport oder Luxus-Pflege.',
+            price: 460,
+            illustration: 'trophy'
+          }
+        ]
+      },
+      {
+        id: 'savings',
+        number: 8,
+        title: '8. Sparen & Urlaub',
+        subtitle: 'Notgroschen, Reisen und Zukunftspuffer',
+        icon: 'piggy',
+        options: [
+          {
+            id: 'savings-1',
+            tier: '0 € / Kein Puffer',
+            tierColor: 'emerald',
+            name: 'Nichts zurücklegen',
+            desc: 'Alles geht im laufenden Monat drauf.',
+            price: 0,
+            illustration: 'emptyWallet'
+          },
+          {
+            id: 'savings-2',
+            tier: 'Kleiner Puffer',
+            tierColor: 'sky',
+            name: '100 € Notgroschen',
+            desc: 'Ein bisschen Reserve für unerwartete Rechnungen.',
+            price: 100,
+            illustration: 'coin'
+          },
+          {
+            id: 'savings-3',
+            tier: 'Urlaub & Ziele',
+            tierColor: 'amber',
+            name: '250 € Sparen & Reisen',
+            desc: 'Gut für Sommerurlaub, Führerschein oder größere Pläne.',
+            price: 250,
+            illustration: 'plane'
+          },
+          {
+            id: 'savings-4',
+            tier: 'Starkes Sparen',
+            tierColor: 'rose',
+            name: '500 €+ Vermögensaufbau',
+            desc: 'Konsequentes Sparen für große Ziele & Sicherheit.',
+            price: 500,
+            illustration: 'piggyBank'
+          }
+        ]
+      }
+    ];
+
+    /**
+     * Erzeugt maßgeschneiderte SVG-Illustrationen für jede Karten-Option.
+     */
+    function renderIllustrationSvg(type, accentColor) {
+      const palette = {
+        emerald: { bg: '#ecfdf5', darkBg: '#064e3b', stroke: '#059669', fill: '#a7f3d0' },
+        sky:     { bg: '#f0f9ff', darkBg: '#0c4a6e', stroke: '#0284c7', fill: '#bae6fd' },
+        amber:   { bg: '#fffbeb', darkBg: '#78350f', stroke: '#d97706', fill: '#fde68a' },
+        rose:    { bg: '#fff1f2', darkBg: '#881337', stroke: '#e11d48', fill: '#fecdd3' }
+      }[accentColor] || { bg: '#eef2ff', darkBg: '#312e81', stroke: '#4f46e5', fill: '#c7d2fe' };
+
+      const icons = {
+        room: `<rect x="14" y="14" width="36" height="36" rx="6" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><path d="M22 38v-9a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9M19 38h26" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round"/>`,
+        studio: `<path d="M12 30 32 14l20 16v20H12V30Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2" stroke-linejoin="round"/><rect x="27" y="34" width="10" height="16" rx="2" fill="#ffffff" stroke="${palette.stroke}" stroke-width="2"/>`,
+        apartment: `<rect x="16" y="12" width="32" height="40" rx="4" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><path d="M23 21h6M35 21h6M23 30h6M35 30h6M28 52V40h8v12" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round"/>`,
+        penthouse: `<path d="M14 22h36v30H14z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><path d="M10 22h44M20 14h24v8H20z" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round"/><circle cx="42" cy="34" r="4" fill="#ffffff" stroke="${palette.stroke}" stroke-width="2"/>`,
+        tram: `<rect x="16" y="12" width="32" height="32" rx="7" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><path d="M22 20h20v11H22zM22 44l-4 7M42 44l4 7M24 38h3M37 38h3" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round"/>`,
+        compactCar: `<path d="M14 38l4-11a4 4 0 0 1 3.8-2.7h20.4a4 4 0 0 1 3.8 2.7l4 11v8H14v-8Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="22" cy="46" r="4" fill="#ffffff" stroke="${palette.stroke}" stroke-width="2.2"/><circle cx="42" cy="46" r="4" fill="#ffffff" stroke="${palette.stroke}" stroke-width="2.2"/>`,
+        suv: `<path d="M12 36l5-13a4 4 0 0 1 3.7-2.5h22.6a4 4 0 0 1 3.7 2.5l5 13v10H12V36Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2" stroke-linejoin="round"/><circle cx="21" cy="46" r="4.5" fill="#ffffff" stroke="${palette.stroke}" stroke-width="2.2"/><circle cx="43" cy="46" r="4.5" fill="#ffffff" stroke="${palette.stroke}" stroke-width="2.2"/>`,
+        sportCar: `<path d="M10 38c4-6 12-12 22-12 11 0 19 4 22 12v7H10v-7Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 26l4-5h14l5 5" stroke="${palette.stroke}" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="45" r="4.5" fill="#ffffff" stroke="${palette.stroke}" stroke-width="2.2"/><circle cx="44" cy="45" r="4.5" fill="#ffffff" stroke="${palette.stroke}" stroke-width="2.2"/>`,
+        bowl: `<path d="M14 31h36c0 10-8 17-18 17s-18-7-18-17Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><path d="M23 23c0-3 3-4 3-7M33 23c0-3 3-4 3-7" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round"/>`,
+        groceries: `<path d="M16 24h32l-3 25H19l-3-25Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 24v-5a8 8 0 0 1 16 0v5" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round"/>`,
+        burger: `<path d="M16 29c0-7 7-11 16-11s16 4 16 11H16Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><rect x="14" y="32" width="36" height="5" rx="2.5" fill="#ffffff" stroke="${palette.stroke}" stroke-width="2"/><path d="M16 40h32v4a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4v-4Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/>`,
+        feast: `<circle cx="32" cy="34" r="16" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><circle cx="32" cy="34" r="9" fill="#ffffff" stroke="${palette.stroke}" stroke-width="2"/><path d="M14 17l3 3M50 17l-3 3" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round"/>`,
+        hanger: `<path d="M32 16a4 4 0 0 1 4 4c0 2.5-2 4-4 5l-16 11a3 3 0 0 0 1.6 5.5h28.8A3 3 0 0 0 48 36L32 25" fill="none" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+        hoodie: `<path d="M20 18l6-4h12l6 4 6 10-6 4-2-5v23H18V27l-2 5-6-4 10-10Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2" stroke-linejoin="round"/>`,
+        sneaker: `<path d="M12 38l11-12 7 5 9-6 13 9v9H12v-5Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 43h42" stroke="${palette.stroke}" stroke-width="2.5" stroke-linecap="round"/>`,
+        crown: `<path d="M13 42 10 21l13 9 9-14 9 14 13-9-3 21H13Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2" stroke-linejoin="round"/><path d="M13 47h38" stroke="${palette.stroke}" stroke-width="2.5" stroke-linecap="round"/>`,
+        park: `<circle cx="24" cy="27" r="9" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><path d="M24 36v14M42 29l4 11H38l4-11ZM42 40v10" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`,
+        ticket: `<rect x="12" y="20" width="40" height="24" rx="5" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><path d="M25 20v24M33 27h12M33 36h9" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round"/>`,
+        music: `<path d="M24 44V20l22-4v24" fill="none" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="19" cy="44" r="5" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><circle cx="41" cy="40" r="5" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/>`,
+        sparkle: `<path d="M32 12l4 12 12 4-12 4-4 12-4-12-12-4 12-4 4-12ZM49 38l2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2" stroke-linejoin="round"/>`,
+        sim: `<path d="M18 12h18l10 10v30H18V12Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2" stroke-linejoin="round"/><rect x="24" y="29" width="16" height="14" rx="2" fill="#ffffff" stroke="${palette.stroke}" stroke-width="2"/>`,
+        phone: `<rect x="20" y="11" width="24" height="42" rx="5" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><circle cx="32" cy="47" r="2" fill="${palette.stroke}"/><path d="M28 16h8" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round"/>`,
+        controller: `<rect x="12" y="22" width="40" height="22" rx="10" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><path d="M21 33h8M25 29v8" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round"/><circle cx="40" cy="31" r="2" fill="${palette.stroke}"/><circle cx="44" cy="35" r="2" fill="${palette.stroke}"/>`,
+        headphones: `<path d="M16 36v-4a16 16 0 0 1 32 0v4" fill="none" stroke="${palette.stroke}" stroke-width="2.4" stroke-linecap="round"/><rect x="12" y="33" width="8" height="14" rx="3.5" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><rect x="44" y="33" width="8" height="14" rx="3.5" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/>`,
+        dumbbell: `<path d="M12 26v12M18 22v20M46 22v20M52 26v12M18 32h28" stroke="${palette.stroke}" stroke-width="2.6" stroke-linecap="round"/>`,
+        scissors: `<circle cx="20" cy="43" r="5" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><circle cx="44" cy="43" r="5" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><path d="M24 39 42 16M40 39 22 16" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round"/>`,
+        spa: `<path d="M32 46c-9 0-16-7-16-16 0-5 2-9 5-12 3 3 6 5 11 5s8-2 11-5c3 3 5 7 5 12 0 9-7 16-16 16Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2" stroke-linejoin="round"/>`,
+        trophy: `<path d="M20 14h24v12a12 12 0 0 1-24 0V14Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><path d="M32 38v10M22 50h20M20 18h-6a5 5 0 0 0 5 5M44 18h6a5 5 0 0 1-5 5" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round"/>`,
+        emptyWallet: `<rect x="13" y="20" width="38" height="26" rx="5" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2" stroke-dasharray="4 2"/><path d="M13 28h38" stroke="${palette.stroke}" stroke-width="2"/>`,
+        coin: `<circle cx="32" cy="32" r="16" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><path d="M32 22v20M27 28h10M27 36h10" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round"/>`,
+        plane: `<path d="M12 38l12-4 14-16 6 2-8 14 12 3 5-5 4 1-3 8-22-4-12 6-5-3Z" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2" stroke-linejoin="round"/>`,
+        piggyBank: `<ellipse cx="33" cy="35" rx="16" ry="12" fill="${palette.fill}" stroke="${palette.stroke}" stroke-width="2.2"/><circle cx="39" cy="32" r="1.8" fill="${palette.stroke}"/><path d="M22 45v5M42 45v5M28 23h8M17 34h-4" stroke="${palette.stroke}" stroke-width="2.2" stroke-linecap="round"/>`
+      };
+
+      const body = icons[type] || icons.coin;
+      return `
+        <div class="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style="background-color: ${palette.bg}; border: 1px solid ${palette.fill};">
+          <svg class="w-11 h-11" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            ${body}
+          </svg>
+        </div>
+      `;
+    }
+
+    // Spielzustand
+    const state = {
+      salary: 2600,
+      selections: {} // categoryId -> optionId
+    };
+
+    // Formatierungshilfe für Euro-Beträge
+    function formatEuro(amount) {
+      const sign = amount < 0 ? '-' : '';
+      return sign + Math.abs(Math.round(amount)).toLocaleString('de-DE') + ' €';
+    }
+
+    // Theme-Verwaltung (Light / Dark)
+    function initTheme() {
+      const saved = localStorage.getItem('lux_budget_theme');
+      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        localStorage.setItem('lux_budget_theme', isDark ? 'dark' : 'light');
+      });
+    }
+
+    // Gehaltsauswahl initialisieren
+    function initSalaryControls() {
+      const presetButtons = document.querySelectorAll('.salary-preset');
+      const customInput = document.getElementById('custom-salary-input');
+
+      function updatePresetStyles() {
+        presetButtons.forEach((btn) => {
+          const val = Number(btn.dataset.salary);
+          const isActive = state.salary === val;
+          btn.className = isActive
+            ? 'salary-preset px-3.5 py-2.5 rounded-2xl text-sm font-extrabold border border-indigo-600 bg-indigo-600 text-white shadow-sm transition cursor-pointer num-tabular'
+            : 'salary-preset px-3.5 py-2.5 rounded-2xl text-sm font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer num-tabular';
+        });
+      }
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.salary = Number(btn.dataset.salary);
+          customInput.value = '';
+          updatePresetStyles();
+          updateBudgetSummary();
+        });
+      });
+
+      customInput.addEventListener('input', (e) => {
+        const raw = Number(e.target.value);
+        if (!Number.isNaN(raw) && raw > 0) {
+          state.salary = Math.min(raw, 50000);
+        } else if (e.target.value === '') {
+          state.salary = 2600;
+        }
+        updatePresetStyles();
+        updateBudgetSummary();
+      });
+
+      updatePresetStyles();
+    }
+
+    // Kategorie-Sprung-Pills rendern
+    function renderJumpPills() {
+      const container = document.getElementById('category-jump-pills');
+      container.innerHTML = CATEGORIES.map((cat) => {
+        const hasChoice = Boolean(state.selections[cat.id]);
+        return `
+          <a
+            href="#cat-${cat.id}"
+            id="pill-${cat.id}"
+            class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+              hasChoice
+                ? 'bg-indigo-600 text-white border-indigo-600'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+            }"
+          >
+            #${cat.number}
+          </a>
+        `;
+      }).join('');
+    }
+
+    // Alle 8 Kategorien und je 4 Karten rendern
+    function renderCategories() {
+      const container = document.getElementById('categories-container');
+
+      const badgeStyles = {
+        emerald: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300',
+        sky:     'bg-sky-100 text-sky-800 dark:bg-sky-950/80 dark:text-sky-300',
+        amber:   'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300',
+        rose:    'bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300'
+      };
+
+      container.innerHTML = CATEGORIES.map((cat) => {
+        const selectedOptionId = state.selections[cat.id];
+        const selectedOption = cat.options.find((opt) => opt.id === selectedOptionId);
+
+        const cardsHtml = cat.options.map((opt) => {
+          const isSelected = selectedOptionId === opt.id;
+          return `
+            <button
+              type="button"
+              data-category="${cat.id}"
+              data-option="${opt.id}"
+              aria-pressed="${isSelected}"
+              class="option-card text-left rounded-2xl p-4 border flex flex-col justify-between gap-4 cursor-pointer ${
+                isSelected
+                  ? 'selected border-indigo-600 dark:border-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/40'
+                  : 'border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-indigo-300 dark:hover:border-indigo-700'
+              }"
+            >
+              <div class="space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  ${renderIllustrationSvg(opt.illustration, opt.tierColor)}
+                  <span class="text-[11px] font-extrabold uppercase tracking-wide px-2.5 py-1 rounded-full ${badgeStyles[opt.tierColor] || ''}">
+                    ${opt.tier}
+                  </span>
+                </div>
+
+                <div>
+                  <h4 class="font-extrabold text-base text-slate-900 dark:text-white leading-snug">
+                    ${opt.name}
+                  </h4>
+                  <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
+                    ${opt.desc}
+                  </p>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div>
+                  <span class="text-lg font-black text-slate-900 dark:text-white num-tabular">
+                    ${opt.price === 0 ? '0 €' : formatEuro(opt.price)}
+                  </span>
+                  <span class="text-xs text-slate-500 dark:text-slate-400 font-medium"> / Monat</span>
+                </div>
+
+                <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg ${
+                  isSelected
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                }">
+                  ${isSelected ? 'Gewählt ✓' : 'Wählen'}
+                </span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <section id="cat-${cat.id}" class="scroll-mt-24 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-5 sm:p-7 shadow-sm space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h3 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+                  ${cat.title}
+                </h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400">
+                  ${cat.subtitle}
+                </p>
+              </div>
+              <div class="text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 self-start sm:self-auto num-tabular">
+                ${selectedOption ? `Auswahl: ${formatEuro(selectedOption.price)}` : 'Noch nichts gewählt'}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              ${cardsHtml}
+            </div>
+          </section>
+        `;
+      }).join('');
+
+      // Klick-Events an alle Karten binden
+      container.querySelectorAll('.option-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const catId = card.dataset.category;
+          const optId = card.dataset.option;
+          state.selections[catId] = optId;
+          renderCategories();
+          renderJumpPills();
+          updateBudgetSummary();
+        });
+      });
+    }
+
+    // Live-Budget und Endauswertung berechnen
+    function updateBudgetSummary() {
+      let totalExpenses = 0;
+      let selectedCount = 0;
+
+      CATEGORIES.forEach((cat) => {
+        const chosenId = state.selections[cat.id];
+        if (chosenId) {
+          selectedCount += 1;
+          const found = cat.options.find((o) => o.id === chosenId);
+          if (found) totalExpenses += found.price;
+        }
+      });
+
+      const remaining = state.salary - totalExpenses;
+      const isDeficit = remaining < 0;
+      const ratio = state.salary > 0 ? Math.min((totalExpenses / state.salary) * 100, 100) : 100;
+
+      // Fortschrittszähler
+      document.getElementById('progress-counter').textContent = `${selectedCount} / ${CATEGORIES.length}`;
+
+      // Untere Leiste
+      document.getElementById('bar-salary').textContent = formatEuro(state.salary);
+      document.getElementById('bar-expenses').textContent = formatEuro(totalExpenses);
+
+      const barRemainingEl = document.getElementById('bar-remaining');
+      barRemainingEl.textContent = formatEuro(remaining);
+      barRemainingEl.className = isDeficit
+        ? 'font-black ml-1 num-tabular text-rose-600 dark:text-rose-400'
+        : 'font-black ml-1 num-tabular text-emerald-600 dark:text-emerald-400';
+
+      const progressBar = document.getElementById('budget-progress-bar');
+      progressBar.style.width = `${ratio}%`;
+      if (isDeficit) {
+        progressBar.className = 'h-full rounded-full transition-all duration-300 bg-rose-600';
+      } else if (ratio > 80) {
+        progressBar.className = 'h-full rounded-full transition-all duration-300 bg-amber-500';
+      } else {
+        progressBar.className = 'h-full rounded-full transition-all duration-300 bg-indigo-600';
+      }
+
+      // Summary-Sektion
+      document.getElementById('summary-salary').textContent = formatEuro(state.salary);
+      document.getElementById('summary-expenses').textContent = formatEuro(totalExpenses);
+
+      const balanceCard = document.getElementById('summary-balance-card');
+      const balanceLabel = document.getElementById('summary-balance-label');
+      const balanceEl = document.getElementById('summary-balance');
+      const verdictPill = document.getElementById('verdict-pill');
+      const feedbackEl = document.getElementById('reality-feedback');
+
+      if (isDeficit) {
+        balanceCard.className = 'rounded-2xl p-4 bg-rose-50 dark:bg-rose-950/45 border border-rose-300 dark:border-rose-800';
+        balanceLabel.className = 'text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300';
+        balanceLabel.textContent = 'Minus / Überzogen';
+        balanceEl.className = 'text-2xl font-black mt-1 text-rose-600 dark:text-rose-400 num-tabular';
+        balanceEl.textContent = formatEuro(remaining);
+
+        verdictPill.className = 'deficit-badge self-start md:self-auto px-4 py-2 rounded-2xl text-sm font-extrabold bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border border-rose-300 dark:border-rose-800';
+        verdictPill.textContent = `Im Minus (${formatEuro(remaining)})`;
+
+        feedbackEl.className = 'rounded-2xl p-4 sm:p-5 bg-rose-50/80 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-800/70 text-sm sm:text-base leading-relaxed text-rose-950 dark:text-rose-100';
+        feedbackEl.textContent = `Knapp daneben ist auch vorbei: Deine Wunschliste kostet ${formatEuro(totalExpenses)}, aber dein Gehalt liegt bei ${formatEuro(state.salary)}. Dir fehlen ${formatEuro(Math.abs(remaining))} – im echten Leben heißt das: Dispo, Schulden oder Prioritäten ändern.`;
+      } else {
+        balanceCard.className = 'rounded-2xl p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800';
+        balanceLabel.className = 'text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300';
+        balanceLabel.textContent = 'Übrig am Monatsende';
+        balanceEl.className = 'text-2xl font-black mt-1 text-emerald-700 dark:text-emerald-300 num-tabular';
+        balanceEl.textContent = formatEuro(remaining);
+
+        if (selectedCount < CATEGORIES.length) {
+          verdictPill.className = 'self-start md:self-auto px-4 py-2 rounded-2xl text-sm font-extrabold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+          verdictPill.textContent = `${selectedCount} von ${CATEGORIES.length} Kategorien gewählt`;
+          feedbackEl.className = 'rounded-2xl p-4 sm:p-5 bg-indigo-50/70 dark:bg-indigo-950/35 border border-indigo-200/70 dark:border-indigo-800/60 text-sm sm:text-base leading-relaxed text-slate-800 dark:text-slate-200';
+          feedbackEl.textContent = `Bisher hast du ${formatEuro(totalExpenses)} verplant (${formatEuro(remaining)} noch frei). Wähle alle 8 Kategorien aus, um deinen kompletten Monats-Check zu sehen.`;
+        } else if (remaining < 200) {
+          verdictPill.className = 'self-start md:self-auto px-4 py-2 rounded-2xl text-sm font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300';
+          verdictPill.textContent = 'Sehr eng kalkuliert';
+          feedbackEl.className = 'rounded-2xl p-4 sm:p-5 bg-amber-50/80 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/70 text-sm sm:text-base leading-relaxed text-amber-950 dark:text-amber-100';
+          feedbackEl.textContent = `Es geht sich gerade so aus: Nach ${formatEuro(totalExpenses)} Ausgaben bleiben dir noch ${formatEuro(remaining)}. Wenn mal eine unerwartete Rechnung kommt, wird es sofort eng.`;
+        } else {
+          verdictPill.className = 'self-start md:self-auto px-4 py-2 rounded-2xl text-sm font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300';
+          verdictPill.textContent = 'Budget im grünen Bereich';
+          feedbackEl.className = 'rounded-2xl p-4 sm:p-5 bg-emerald-50/80 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800/70 text-sm sm:text-base leading-relaxed text-emerald-950 dark:text-emerald-100';
+          feedbackEl.textContent = `Stark gerechnet: Mit ${formatEuro(totalExpenses)} Ausgaben bei ${formatEuro(state.salary)} Gehalt bleiben dir noch ${formatEuro(remaining)} übrig.`;
+        }
+      }
+    }
+
+    // Reset-Button
+    function initResetButton() {
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        state.selections = {};
+        state.salary = 2600;
+        const customInput = document.getElementById('custom-salary-input');
+        customInput.value = '';
+        document.querySelectorAll('.salary-preset').forEach((btn) => {
+          const isActive = Number(btn.dataset.salary) === 2600;
+          btn.className = isActive
+            ? 'salary-preset px-3.5 py-2.5 rounded-2xl text-sm font-extrabold border border-indigo-600 bg-indigo-600 text-white shadow-sm transition cursor-pointer num-tabular'
+            : 'salary-preset px-3.5 py-2.5 rounded-2xl text-sm font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer num-tabular';
+        });
+        renderCategories();
+        renderJumpPills();
+        updateBudgetSummary();
+      });
+    }
+
+    // Diskussionsfragen kopieren (mit execCommand-Fallback für iFrames)
+    function initCopyPrompts() {
+      const btn = document.getElementById('copy-prompts-btn');
+      const statusEl = document.getElementById('copy-status');
+
+      const promptsText = [
+        'Talk-Fragen – Luxemburg Budget-Check:',
+        '1. Welcher Posten frisst in Luxemburg am meisten Geld – und was hat dich am meisten überrascht?',
+        '2. Falls du im Minus gelandet bist: Was streichst du als Erstes – Wohnung, Auto, Ausgang oder Marken?',
+        '3. Warum kaufen Leute oft teure Sneaker, Klamotten oder Leasing-Autos, obwohl das Konto fast leer ist?',
+        '4. Was ändert sich, wenn man statt 2.600 € plötzlich 3.500 € netto verdient – bleibt mehr übrig oder gibt man einfach mehr aus?'
+      ].join('\n');
+
+      btn.addEventListener('click', () => {
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = promptsText;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand('copy');
+          document.body.removeChild(textarea);
+
+          statusEl.textContent = 'Fragen in die Zwischenablage kopiert.';
+          statusEl.classList.remove('hidden');
+          setTimeout(() => statusEl.classList.add('hidden'), 2500);
+        } catch (err) {
+          statusEl.textContent = 'Kopieren war in dieser Umgebung nicht möglich.';
+          statusEl.classList.remove('hidden');
+        }
+      });
+    }
+
+    // App starten
+    document.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      initSalaryControls();
+      renderCategories();
+      renderJumpPills();
+      updateBudgetSummary();
+      initResetButton();
+      initCopyPrompts();
+    });
+  </script>
+</body>
+</html>
